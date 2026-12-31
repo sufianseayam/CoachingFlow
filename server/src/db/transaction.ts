@@ -4,7 +4,8 @@ export async function transaction<T>(pool: Pool, work: (db: PoolClient) => Promi
   const db = await pool.connect();
   let discard = false;
   try {
-    await db.query("BEGIN");
+    // Enrollment counts must see commits made while waiting for a batch lock.
+    await db.query("BEGIN ISOLATION LEVEL READ COMMITTED");
     const result = await work(db);
     await db.query("COMMIT");
     return result;

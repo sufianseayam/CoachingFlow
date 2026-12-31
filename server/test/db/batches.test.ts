@@ -119,3 +119,12 @@ test("fees, capacity, withdrawals, re-enrollment and archival preserve history",
   const {rowCount} = await pool.query("SELECT 1 FROM enrollments WHERE center_id=$1 AND student_id=$2 AND withdrawn_at IS NOT NULL",[first.centerId,rafi]);
   assert.equal(rowCount,3);
 });
+
+test("database constraints independently reject duplicate or cross-center enrollment", async t => {
+  const {pool,first,math,rafi,mira,enroll} = await batches(t);
+  assert.equal((await enroll(rafi)).status,201);
+  const insert = (id:string) => pool.query(
+    "INSERT INTO enrollments(center_id,batch_id,student_id) VALUES ($1,$2,$3)",[first.centerId,math,id]);
+  await assert.rejects(insert(rafi),{code:"23505",constraint:"active_batch_student"});
+  await assert.rejects(insert(mira),{code:"23503"});
+});

@@ -65,3 +65,23 @@ test("only the intended active record is linked and visible to a student", async
   await api("/students/"+student.id+"/archive",{},first.cookie);
   assert.equal((await get("me")).status,404);
 });
+
+test("an archived student invitation cannot create an orphan account or membership", async t => {
+  const { first, second, api, password, base, pool } = await setup(t);
+  const data = {name:"Temporary",code:"ST-100"};
+  const stale = await fetch(base+"/students",{
+    method:"POST",headers:{cookie:first.cookie,origin:"http://127.0.0.1:3000",
+      "Content-Type":"application/json","X-CoachingFlow":"1","X-Center-Id":second.centerId},
+    body:JSON.stringify(data),
+  });
+  assert.equal(stale.status,403);
+  const { id } = await (await api("/students",data,first.cookie)).json();
+  const email = "archived@example.test";
+  const link = await api("/centers/"+first.centerId+"/invitations",{email,role:"student",studentId:id},first.cookie);
+  const { token } = await link.json();
+  assert.equal((await api("/students/"+id+"/archive",{},first.cookie)).status,200);
+  const result = await api("/auth/accept-invitation",{name:"Temporary",email,password,token});
+  assert.equal(result.status,410);
+  const accounts = await pool.query("SELECT id FROM users WHERE email=$1",[email]);
+  assert.equal(accounts.rowCount,0);
+});
