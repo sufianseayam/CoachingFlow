@@ -7,7 +7,8 @@ const expiry = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Dhaka", day:"numeric", month:"short", hour:"numeric", minute:"2-digit",
 });
 
-export function Invite({ centerId }: { centerId: string }) {
+export function Invite({ centerId, studentId }: { centerId: string; studentId?: string }) {
+  const role = studentId ? "student" : "teacher";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
@@ -20,7 +21,7 @@ export function Invite({ centerId }: { centerId: string }) {
     setBusy(true);
     try {
       const { token, expiresAt } = await authorized("/centers/" + centerId + "/invitations",
-        result, { email, role: "teacher" });
+        result, { email, role, studentId });
       setInvite({ link: window.location.origin + "/join#" + token, email, expires: expiry.format(new Date(expiresAt)) });
       setStatus("");
     } catch (error) {
@@ -41,7 +42,7 @@ export function Invite({ centerId }: { centerId: string }) {
   }
 
   return <section className="panel self-start">
-    <h2 className="text-xl font-bold">Invite a teacher</h2>
+    <h2 className="text-xl font-bold">Invite a {role}</h2>
     {invite ? <div className="mt-3 grid min-w-0 gap-3 text-sm">
       <p className="break-all">Share privately with <strong>{invite.email}</strong>.</p>
       <p>Expires {invite.expires} (Dhaka).</p>
@@ -50,10 +51,10 @@ export function Invite({ centerId }: { centerId: string }) {
       </label>
       <button type="button" className="primary" onClick={copy}>Copy link</button>
       <p className="text-center" role="status">{status}</p>
-      <button type="button" className="font-semibold text-[#0b6156]" onClick={() => setInvite(undefined)}>Invite another teacher</button>
+      <button type="button" className="font-semibold text-[#0b6156]" onClick={() => setInvite(undefined)}>{studentId ? "Replace link" : "Invite another teacher"}</button>
     </div> : <form className="account-form mt-2" onSubmit={submit}>
-      <p className="text-sm leading-relaxed text-[#506862]">Create a single-use link valid for 48 hours. Share it directly with your teacher.</p>
-      <label>Teacher email<input type="email" name="email" autoComplete="off" required maxLength={254} /></label>
+      <p className="text-sm leading-relaxed text-[#506862]">Create a single-use link valid for 48 hours. {studentId ? "A new link replaces any previous link for this student." : "Share it directly with your teacher."}</p>
+      <label>{studentId ? "Student" : "Teacher"} email<input type="email" name="email" autoComplete="off" required maxLength={254} /></label>
       {error && <p className="notice" role="alert">{error}</p>}
       <button disabled={busy} className="primary">{busy ? "Creating…" : "Create invite link"}</button>
     </form>}

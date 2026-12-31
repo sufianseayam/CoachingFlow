@@ -88,6 +88,10 @@ export function Workspace() {
               </select>
             </label>}
           </section>
+          <nav className="mt-5 flex flex-wrap gap-3">
+            {data.center.role === "owner" && <Link className="primary" href="/dashboard/students">Students</Link>}
+            {data.center.role === "student" && <Link className="primary" href="/dashboard/students/me">My student record</Link>}
+          </nav>
           {data.center.role === "owner" ?
             <div className="mt-5 grid gap-5 md:grid-cols-[1.5fr_1fr]">
               <section className="panel">

@@ -32,7 +32,7 @@ export function SignIn({ joining = false }: { joining?: boolean }) {
     }
   }
 
-  return <AccountCard title={joining ? "Join as a teacher" : "Welcome back"}
+  return <AccountCard title={joining ? "Join your center" : "Welcome back"}
     intro={joining ? "Use the invited email. If you already have an account, use its password to keep your existing profile." : "Sign in to your coaching center."}>
     <form onSubmit={submit} className="account-form">
       <Fields mode={joining ? "join" : "login"} />

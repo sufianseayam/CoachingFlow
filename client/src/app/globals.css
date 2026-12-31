@@ -57,3 +57,19 @@ a:not(.primary):hover { text-decoration: underline; }
   box-shadow: 0 8px 32px -12px #164c4814;
 }
 .panel.diagram { background-color: #eff9f4; }
+
+.secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 40px;
+  padding: .4rem .8rem;
+  border: 1px solid #afc8be;
+  border-radius: .7rem;
+  font-weight: 600;
+  background: white;
+}
+.secondary:hover { background: #eff9f4; }
+.secondary:disabled { cursor: default; opacity: .5; }
+.tab { padding-block: .4rem; text-transform: capitalize; border-bottom: 3px solid transparent; }
+.tab[aria-pressed=true] { color: #0b6156; border-color: currentColor; font-weight: bold; }

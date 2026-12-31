@@ -6,11 +6,14 @@ export class RequestError extends Error {
   }
 }
 
-export async function request<T>(path: string, schema: z.ZodType<T>, data?: unknown): Promise<T> {
+type Options = { centerId?: string; method?: "PATCH" | "DELETE" };
+
+export async function request<T>(path: string, schema: z.ZodType<T>, data?: unknown, options: Options = {}): Promise<T> {
   const response = await fetch("/api/v1" + path, {
-    method: data === undefined ? "GET" : "POST",
+    method: options.method ?? (data === undefined ? "GET" : "POST"),
     cache: "no-store",
-    headers: { "Content-Type": "application/json", "X-CoachingFlow": "1" },
+    headers: { "Content-Type": "application/json", "X-CoachingFlow": "1",
+      ...(options.centerId && {"X-Center-Id":options.centerId}) },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(10_000),
   });
@@ -31,13 +34,13 @@ let refreshing: Promise<unknown> | undefined;
 
 // Multiple components can discover an expired access cookie at the same time.
 // Share one refresh so they do not race to rotate the same credential.
-export async function authorized<T>(path: string, schema: z.ZodType<T>, data?: unknown) {
+export async function authorized<T>(path: string, schema: z.ZodType<T>, data?: unknown, options?: Options) {
   try {
-    return await request(path, schema, data);
+    return await request(path, schema, data, options);
   } catch (error) {
     if (!(error instanceof RequestError) || error.status !== 401) throw error;
     refreshing ??= request("/auth/refresh", ok, {}).finally(() => { refreshing = undefined; });
     await refreshing;
-    return request(path, schema, data);
+    return request(path, schema, data, options);
   }
 }

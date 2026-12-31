@@ -1,8 +1,8 @@
 # CoachingFlow AI · Implementation log
 
-**Current state** · Run 2 verified. Owners can register and manage teacher invitations. Members can sign in, switch between authorized centers and sign out.
+**Current state** · CF-05 verified. The student directory and student accounts are connected.
 
-**Next action** · CF-05 in Run 3. Build the center-scoped student directory and student-account linking.
+**Next action** · CF-06. Assign teachers and manage batch enrollment.
 
 Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above after a work session. Record the actual checks under the table. These identifiers match `CoachingFlow-Codex-Plan.md`.
 
@@ -12,7 +12,7 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 | 1 | CF-02 | Next.js to Express to PostgreSQL | verified | Direct and proxied 200 and 503 passed. Browser Retry recovered on phone and desktop |
 | 2 | CF-03 | Migrations and atomic owner signup | verified | Migration replay, duplicate and rollback tests passed |
 | 2 | CF-04 | Sessions, invitations and access | verified | Isolation, revocation, concurrent redemption and browser walkthrough passed |
-| 3 | CF-05 | Student directory and linked accounts | pending | — |
+| 3 | CF-05 | Student directory and linked accounts | verified | Isolation, paging, editing, archive and account links passed |
 | 3 | CF-06 | Teacher assignment and enrollment | pending | — |
 | 4 | CF-07 | Attendance register | pending | — |
 | 4 | CF-08 | Exams and private results | pending | — |
@@ -77,6 +77,13 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 | Database cleanup check | Zero test schemas left over. Development has one applied migration and no fixture accounts or centers |
 
 **Next** · CF-05 is pending. No known Run 2 failures. The walkthrough used local HTTP. Production HTTPS, deployment, student linking and the later automated end-to-end suite were outside this run.
+
+### 2026-12-31 · CF-05
+
+- Added `002_students.sql`, the Express students module, the [directory](http://127.0.0.1:3000/dashboard/students), details, and student invitations. A center and student code form a unique pair. A nullable composite foreign key allows a record before signup and requires a membership in the same center when linked.
+- The owner selects the student before issuing an invitation. The server uses that stored ID during acceptance, locks the record, and rejects replaced, archived or already-linked targets. Students can only view their own active record. Archiving retains the row and code.
+- `npm run db:migrate` applied 002. `npm run check` passed both builds, lint, type checks and 12 fast tests. `npm run test:db` passed 7 tests. Rafi and Mira each used `ST-001` in separate centers. Cross-center reads and edits failed, and a student could not read another record.
+- Chrome at 390 and 1366 px verified creation, a Bangla name edit, active and archived lists, search, invite acceptance, self view and loss of record access after archival. The first browser run used a case-sensitive locator for the capitalized Archived tab. Matching the actual accessible name fixed the test and both sizes passed. Next was CF-06.
 
 ## Decisions to preserve
 
