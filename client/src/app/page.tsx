@@ -2,51 +2,29 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, BookOpen, CircleHelp, GraduationCap, Layers, RefreshCw, UsersRound, X } from "lucide-react";
+import { Header } from "./account";
 import { ConnectionPath } from "./connection-path";
 import { checkHealth, type Health } from "./health";
 
+const shortcuts = [
+  { title:"Students", icon:GraduationCap, href:"/dashboard/students", text:"Manage profiles, records, and student accounts.", tone:"lilac" },
+  { title:"Batches", icon:Layers, href:"/dashboard/batches", text:"Organize classes, assign teachers, and track seats.", tone:"peach" },
+  { title:"Teaching team", icon:UsersRound, href:"/workspace", text:"Invite teachers and manage your center’s team.", tone:"mint" },
+];
 const messages = {
-  checking: ["Checking connection", "Waiting for the API to reach PostgreSQL."],
-  connected: ["Database connected", "PostgreSQL responded to the API."],
-  unavailable: ["Database unavailable", "Check the PostgreSQL connection, then retry."],
-  unreachable: ["Health check failed", "Check that the API is running, then retry."],
+  checking:"Checking connection", connected:"Database connected",
+  unavailable:"Database unavailable", unreachable:"Health check failed",
 };
-
-const dhakaTime = new Intl.DateTimeFormat("en-US", {
-  timeZone: "Asia/Dhaka",
-  timeStyle: "medium",
-});
-
-function StatusIcon({ status }: { status: Health | "checking" }) {
-  const checking = status === "checking";
-  const success = status === "connected";
-  const color = checking ? "text-slate-600 bg-slate-100" : success
-    ? "bg-[#ddf7eb] text-[#097151]"
-    : "bg-[#ffeddf] text-[#a13e14]";
-
-  return (
-    <span aria-hidden="true" className={`grid size-12 shrink-0 place-items-center rounded-full sm:size-14 ${color}`}>
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {checking ? (
-          <path className="origin-center motion-safe:animate-spin" d="M21 12a9 9 0 1 1-9-9" />
-        ) : (
-          <>
-            <circle cx="12" cy="12" r="9" />
-            <path d={success ? "m8 12 3 3 5-6" : "M12 8v5m0 3h.01"} />
-          </>
-        )}
-      </svg>
-    </span>
-  );
-}
+const dhakaTime = new Intl.DateTimeFormat("en-US", { timeZone:"Asia/Dhaka", timeStyle:"medium" });
 
 export default function Home() {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ status: Health; time: Date } | null>(null);
   const status = result?.status ?? "checking";
-  const [title, description] = messages[status];
-
+  const guide = useRef<HTMLDialogElement>(null);
+  const diagnostic = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     checkHealth(controller.signal).then((status) => {
@@ -55,67 +33,76 @@ export default function Home() {
     return () => controller.abort();
   }, [attempt]);
 
-  return (
-    <>
-      <header className="border-b border-[#dfe7e1] bg-white">
-        <div className="mx-auto flex h-18 max-w-5xl items-center justify-between px-5 sm:h-21 sm:px-10">
-          <div className="flex items-center gap-2 text-xl font-bold tracking-tight sm:gap-3 sm:text-2xl">
-            <Image src="/icon.svg" alt="" width={40} height={40} className="size-8 sm:size-10" />
-            <span>Coaching<span className="text-[#117463]">Flow</span></span>
-          </div>
-          <span className="flex items-center gap-2 text-xs font-medium text-[#47605c] sm:text-sm">
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <rect x="3" y="4" width="18" height="13" rx="2" />
-              <path d="M12 17v3m-4 0h8" />
-            </svg>
-            <span>Local<span className="hidden sm:inline"> development</span></span>
-          </span>
-        </div>
-      </header>
+  function retry() {
+    if (!result) return;
+    setResult(null);
+    setAttempt(previous => previous + 1);
+  }
 
-      <main className="mx-auto max-w-[856px] px-5 pt-12 pb-16 sm:px-10 sm:pt-[clamp(4rem,11vh,8rem)]">
-        <div className="mb-5 flex flex-col items-baseline justify-between gap-2 sm:mb-6 sm:flex-row">
-          <h1 className="text-[1.75rem] font-bold tracking-tight sm:text-4xl">System status</h1>
-          <span className="text-sm text-[#506862] tabular-nums">
-            {result ? (
-              <>Last checked <time dateTime={result.time.toISOString()}>{dhakaTime.format(result.time)} Dhaka</time></>
-            ) : "Checking now…"}
-          </span>
-        </div>
-
-        <section aria-label="Database connection" className="overflow-hidden rounded-3xl border border-[#cfdfd8] bg-white shadow-[0_8px_32px_-12px_#164c4821]">
-          <ConnectionPath connected={status === "connected"} />
-          <div className="flex flex-col items-stretch justify-between gap-6 border-t border-[#dceae5] p-5 sm:flex-row sm:items-center sm:p-8">
-            <div role="status" aria-atomic="true" className="flex items-start gap-3 sm:items-center sm:gap-4">
-              <StatusIcon status={status} />
-              <div>
-                <h2 className="text-xl leading-tight font-bold tracking-tight sm:text-2xl">{title}</h2>
-                <p className="mt-1 text-sm leading-relaxed text-[#506862] sm:text-base">{description}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              aria-disabled={!result}
-              onClick={() => {
-                if (!result) return;
-                setResult(null);
-                setAttempt((previous) => previous + 1);
-              }}
-              className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#0b6156] px-6 font-semibold text-white transition-colors hover:bg-[#084b42] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[#0b6156] aria-disabled:cursor-wait aria-disabled:opacity-70"
-            >
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 11a8 8 0 1 0-1.6 6M20 4v7h-7" />
-              </svg>
-              Retry
-            </button>
+  return <>
+    <Header>
+      <button className="status-link" onClick={()=>diagnostic.current?.showModal()}>
+        <span className={"dot "+status}/>System status
+      </button>
+      <Link href="/login" className="login-link">Sign in</Link>
+      <Link className="primary workspace-link" href="/workspace">My workspace <ArrowUpRight size={17}/></Link>
+    </Header>
+    <main className="wrap landing">
+      <section className="hero">
+        <Image src="/campus.webp" alt="" className="campus" width={1536} height={1024} unoptimized priority />
+        <div className="hero-copy">
+          <h1>Your coaching center,<br/><span>all in one place.<svg viewBox="0 0 300 22" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="#ffb743" d="M0 14Q137-7 295 8Q306 11 294 14Q165 6 3 19Z"/>
+          </svg></span></h1>
+          <p>Manage students, organize batches, and bring your teaching team together in one workspace.</p>
+          <div className="hero-actions">
+            <Link href="/register" className="primary">Create a center <ArrowRight size={18}/></Link>
+            <button className="secondary" onClick={()=>guide.current?.showModal()}><CircleHelp size={18}/> How it works</button>
           </div>
-        </section>
-        <nav className="mt-6 flex flex-wrap justify-center gap-4 text-sm font-semibold text-[#0b6156]">
-          <Link href="/login">Sign in</Link>
-          <Link href="/register">Create a center</Link>
-          <Link href="/workspace">My centers</Link>
-        </nav>
-      </main>
-    </>
-  );
+        </div>
+      </section>
+      <section aria-labelledby="access-title" className="quick">
+        <h2 id="access-title">Quick access</h2>
+        <div className="quick-grid">
+          {shortcuts.map(({title, text, icon:Icon, tone, href}) =>
+            <Link key={title} href={href} className={"shortcut "+tone}>
+              <span className="spot"><Icon size={27} strokeWidth={1.9} /></span>
+              <ArrowUpRight aria-hidden="true" className="shortcut-arrow" size={21}/>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </Link>)}
+        </div>
+      </section>
+      <footer className="health">
+        <button onClick={()=>diagnostic.current?.showModal()} className="inline-link">
+          <span className={"dot "+status}/><span role="status">{messages[status]}</span>
+        </button>
+        {result && <time dateTime={result.time.toISOString()}>Last checked {dhakaTime.format(result.time)} Dhaka</time>}
+        <button onClick={retry} disabled={!result} className="inline-link"><RefreshCw size={14}/> Retry</button>
+      </footer>
+    </main>
+    <dialog ref={guide} className="overlay" aria-labelledby="guide-title">
+      <button className="close" aria-label="Close guide" onClick={()=>guide.current?.close()}><X size={20}/></button>
+      <span className="spot lilac"><BookOpen size={25}/></span>
+      <h2 id="guide-title">How it works</h2>
+      <ol className="guide">
+        <li><strong>Create your center</strong>Register as an owner, then sign in to your workspace.</li>
+        <li><strong>Bring your team together</strong>Invite teachers by link and add students to your directory.</li>
+        <li><strong>Build your first batch</strong>Set a fee and capacity, assign a teacher, and enroll students.</li>
+      </ol>
+      <Link href="/register" className="primary">Create a center <ArrowRight size={17}/></Link>
+      <Link href="/login" className="account-link">Already a member? Sign in</Link>
+    </dialog>
+    <dialog ref={diagnostic} className="overlay" aria-labelledby="health-title">
+      <button className="close" aria-label="Close status" onClick={()=>diagnostic.current?.close()}><X size={20}/></button>
+      <h2 id="health-title">System status</h2>
+      <ConnectionPath connected={status==="connected"}/>
+      <p role="status" className="my-5 flex items-center gap-3 font-semibold">
+        <span className={"dot "+status}/>{status==="connected" ? "PostgreSQL responded to the API." : status==="checking" ? "Checking PostgreSQL…" : "Connection failed"}
+      </p>
+      {status==="unavailable" && <p className="mb-4">Check the PostgreSQL connection, then retry.</p>}
+      {status==="unreachable" && <p className="mb-4">Check that the API is running, then retry.</p>}
+      <button onClick={retry} disabled={!result} className="primary w-full"><RefreshCw size={16}/> Retry</button>
+    </dialog>
+  </>;
 }
