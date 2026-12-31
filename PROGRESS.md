@@ -1,8 +1,8 @@
 # CoachingFlow AI · Implementation log
 
-**Current state** · CF-05 verified. The student directory and student accounts are connected.
+**Current state** · Run 3 verified. Owners manage student accounts, teachers, batches and enrollment. Teachers can view assigned rosters.
 
-**Next action** · CF-06. Assign teachers and manage batch enrollment.
+**Next action** · Run 4 begins with CF-07, the attendance register. CF-08 follows with exams and results.
 
 Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above after a work session. Record the actual checks under the table. These identifiers match `CoachingFlow-Codex-Plan.md`.
 
@@ -13,7 +13,7 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 | 2 | CF-03 | Migrations and atomic owner signup | verified | Migration replay, duplicate and rollback tests passed |
 | 2 | CF-04 | Sessions, invitations and access | verified | Isolation, revocation, concurrent redemption and browser walkthrough passed |
 | 3 | CF-05 | Student directory and linked accounts | verified | Isolation, paging, editing, archive and account links passed |
-| 3 | CF-06 | Teacher assignment and enrollment | pending | — |
+| 3 | CF-06 | Teacher assignment and enrollment | verified | Assigned roster and seat race passed, one seat awarded at 29/30 |
 | 4 | CF-07 | Attendance register | pending | — |
 | 4 | CF-08 | Exams and private results | pending | — |
 | 5 | CF-09 | Monthly invoices | pending | — |
@@ -84,6 +84,23 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 - The owner selects the student before issuing an invitation. The server uses that stored ID during acceptance, locks the record, and rejects replaced, archived or already-linked targets. Students can only view their own active record. Archiving retains the row and code.
 - `npm run db:migrate` applied 002. `npm run check` passed both builds, lint, type checks and 12 fast tests. `npm run test:db` passed 7 tests. Rafi and Mira each used `ST-001` in separate centers. Cross-center reads and edits failed, and a student could not read another record.
 - Chrome at 390 and 1366 px verified creation, a Bangla name edit, active and archived lists, search, invite acceptance, self view and loss of record access after archival. The first browser run used a case-sensitive locator for the capitalized Archived tab. Matching the actual accessible name fixed the test and both sizes passed. Next was CF-06.
+
+### 2026-12-31 · CF-06
+
+- Applied `003_batches.sql` for subjects, batches, teacher assignments and enrollment periods. The owner creates a batch with an exact `NUMERIC(12,2)` fee, manages assignments and enrolls or withdraws students. See [Build a roster](README.md#build-a-roster) for steps and endpoints.
+- The API uses the verified center and checks teacher assignment before returning the roster. The teacher view excludes fees and management controls. Removing an assignment blocks the next request. Archiving a student closes open enrollments in the same transaction and preserves all prior enrollment periods.
+- The enrollment service locks one batch with `FOR UPDATE` before issuing a separate active-seat count at READ COMMITTED. The second transaction sees the first commit. A partial unique index forbids duplicate active enrollment while allowing other batches and later re-enrollment.
+
+| Final verification | Result |
+| --- | --- |
+| `npm run check` | Lint, strict TypeScript, 5 client and 7 server fast tests, Next.js build and Express build passed |
+| `npm run test:db` | 12 passed, none skipped. Included center and role isolation, duplicate codes, private account links, stale center and archived invitation rejection, invalid capacity and fee rejection, assignment, withdrawal and re-enrollment |
+| Seat race using `acceptance/demo-cases.json` | Two real requests queued on the batch lock with 29 active rows. One returned 201, the other 409, and exactly 30 seats were occupied. A direct duplicate insert failed with 23505 and cross-center insertion failed with 23503 |
+| Temporary Chrome checks at 390×844 and 1366×850 | Created SSC Mathematics A, 30 seats at ৳1,500, assigned a teacher and enrolled Rafi. The teacher saw Rafi without the fee. Withdrawal, re-enrollment and removal of teacher access passed. Student and teacher invitation links used a test clipboard |
+| `npm run db:migrate` and `node acceptance/check-health.mjs` | Three migrations applied, replay up to date. Direct and proxied health returned 200. Anonymous students and batches API requests returned 401 |
+| Cleanup | No temporary test schemas remained. Development contained no test students, batches or enrollments |
+
+**Next** · No known failures remain in Run 3. CF-07 and CF-08 remain pending. Browser checks used a temporary local harness. The reusable end-to-end suite is planned for Run 8.
 
 ## Decisions to preserve
 

@@ -1,8 +1,8 @@
 # CoachingFlow AI · Start here
 
-**Run 2 is complete.** [Register an owner](http://127.0.0.1:3000/register),
+**Run 3 is complete.** [Register an owner](http://127.0.0.1:3000/register),
 [sign in](http://127.0.0.1:3000/login) or [check PostgreSQL](http://127.0.0.1:3000).
-See [Application setup](#application-setup) and [Try two centers](#try-two-centers).
+See [Application setup](#application-setup), [Try two centers](#try-two-centers) and [Build a roster](#build-a-roster).
 
 ## Your first chat
 
@@ -91,6 +91,58 @@ variable names. The client needs no secrets. To change the local ports, set
 Links expire after 48 hours. Copy them privately while visible. They are local
 links and no email is sent. The invitation secret is carried in a URL fragment
 and submitted to Express in the request body. Keep it out of logs and Git.
+
+### Build a roster
+
+1. Run `npm run db:migrate` after updating an older checkout. Sign in as the
+   center owner and open [Students](http://127.0.0.1:3000/dashboard/students).
+   Add Rafi with code `ST-001`. Search by name or code to find the record again.
+   Each center has its own codes, so another owner can assign `ST-001` to Mira.
+2. Optionally create a student invitation from the record. Open the link in a
+   separate profile and join using the invited email. **My student record**
+   shows only the linked record. Replacing a link invalidates its predecessor.
+3. Invite a teacher from [My center](http://127.0.0.1:3000/workspace). Once they
+   join, open [Batches](http://127.0.0.1:3000/dashboard/batches) as the owner.
+   Create SSC Mathematics A for Mathematics with 30 seats and a monthly fee of 1500.
+4. Assign the teacher and enroll Rafi. In the teacher's browser, open **Batches**
+   and select the assigned class. The roster shows the student code, name and
+   joining date in Dhaka time. Fees and membership changes are owner-only.
+5. Withdraw Rafi to free a seat. Re-enrolling adds a new period. Archiving a
+   student closes all active periods and keeps the record in **Archived**.
+   The development database is separate from test fixtures.
+
+| Route under `/api/v1` | Use |
+| --- | --- |
+| `GET /students?q=ST-001&page=1&limit=10&status=active` | Search active or archived records as the owner |
+| `POST /students`, `PATCH /students/:id` | Supply `name` and `code` |
+| `GET /students/:id`, `GET /students/me` | Read a permitted record or the signed-in student's own profile |
+| `POST /students/:id/archive` | Archive and close active enrollments atomically |
+| `POST /centers/:centerId/invitations` | For a student include `role` set to `student`, `studentId` and `email` |
+| `GET /batches`, `POST /batches` | List permitted batches or create one with `name`, `subject`, integer `capacity` and decimal string `monthlyFee` |
+| `GET /batches/:id/roster` | Read the joined roster as owner or assigned teacher |
+| `POST /batches/:id/teachers`, `DELETE /batches/:id/teachers/:teacherId` | Assign an active teacher by `teacherId` or remove the assignment |
+| `POST /batches/:id/enrollments` | Reserve one seat using `studentId` |
+| `POST /batches/:id/enrollments/:enrollmentId/withdraw` | Close the specified active enrollment |
+
+### How PostgreSQL protects the last seat
+
+[Enrollment](server/src/modules/batches/service.ts) runs two distinct queries
+in one transaction. For example, the first locks the row for this batch.
+
+```sql
+SELECT capacity FROM batches WHERE center_id = $1 AND id = $2 FOR UPDATE;
+```
+
+The next statement counts rows with `withdrawn_at IS NULL`. At READ COMMITTED,
+the count gets a fresh view after the lock has been acquired. If two owners
+submit requests at 29/30, the second waits for the first transaction, then sees
+30 and gets HTTP 409. Counting before locking would let both see 29.
+
+The [partial unique index](server/migrations/003_batches.sql) has a different
+job. It prevents two active rows for the same center, batch and student.
+A withdrawn row remains in history and falls outside the index. A student can
+also attend another batch because the batch ID is part of the key. Composite
+foreign keys require the student and batch to belong to the enrollment's center.
 
 ### API and session settings
 
