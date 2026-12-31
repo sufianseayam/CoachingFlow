@@ -1,8 +1,8 @@
 # CoachingFlow AI · Implementation log
 
-**Current state** · CF-03 verified. Owners can register a center.
+**Current state** · Run 2 verified. Owners can register and manage teacher invitations. Members can sign in, switch between authorized centers and sign out.
 
-**Next action** · CF-04 sessions, center access and invitations.
+**Next action** · CF-05 in Run 3. Build the center-scoped student directory and student-account linking.
 
 Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above after a work session. Record the actual checks under the table. These identifiers match `CoachingFlow-Codex-Plan.md`.
 
@@ -11,7 +11,7 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 | 1 | CF-01 | Workspace and root commands | verified | Clean npm ci, root dev and check passed |
 | 1 | CF-02 | Next.js to Express to PostgreSQL | verified | Direct and proxied 200 and 503 passed. Browser Retry recovered on phone and desktop |
 | 2 | CF-03 | Migrations and atomic owner signup | verified | Migration replay, duplicate and rollback tests passed |
-| 2 | CF-04 | Sessions, invitations and access | pending | — |
+| 2 | CF-04 | Sessions, invitations and access | verified | Isolation, revocation, concurrent redemption and browser walkthrough passed |
 | 3 | CF-05 | Student directory and linked accounts | pending | — |
 | 3 | CF-06 | Teacher assignment and enrollment | pending | — |
 | 4 | CF-07 | Attendance register | pending | — |
@@ -58,6 +58,25 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 - `npm run db:migrate` applied 001 to development. A second run found no work. An advisory lock serializes migration runners. Each registration runs on one connection because PostgreSQL keeps transaction state per connection. If inserting the membership fails, rollback also removes the center and user.
 - `npm run test:db` passed the database test in an isolated schema in `coachingflow_test`. Padma and Meghna had distinct owners. A normalized duplicate returned 409. A forced final-insert failure left exactly two users, two centers and two memberships.
 - `npm run check` passed lint, strict type checks, all seven fast tests and both builds. Chrome verified successful keyboard registration and duplicate feedback through the proxy at 390 and 1366 px. The original health checks still passed. CF-04 was next.
+
+### 2026-12-31 · CF-04
+
+- Added session and invitation services under `server/src/modules/auth` and Next.js pages for sign-in, joining and center selection. The root status page still runs a live database check. [Try two centers](README.md#try-two-centers) describes the walkthrough.
+- A short-lived signed access cookie identifies the user and session. Express rechecks the active membership, revocation and role in PostgreSQL. The requested center ID must match the session. A conditional `UPDATE … RETURNING` rotates refresh hashes or claims an invitation. After a competing transaction commits, the old condition no longer matches and the second request receives no row.
+- Invite links are copied locally, expire in 48 hours and accept only the invited teacher email. Existing users must confirm their password. The API stores hashes of the invitation and refresh credentials. Writes require the configured web origin and a custom header.
+
+| Final verification | Result |
+| --- | --- |
+| `npm ci` in an isolated copy | Installation succeeded with zero reported vulnerabilities |
+| `npm run check` | ESLint, strict type checks, 5 client and 7 server tests and both builds passed |
+| `npm run db:migrate` | Schema up to date after the initial migration |
+| `npm run test:db` | All 5 tests passed, none skipped. Anonymous access returned 401. Cross-center and unknown IDs returned the same 403. Revoked membership, owner-only actions by teachers, wrong origins, missing CSRF header, wrong email, expired or replayed credentials were rejected |
+| Concurrent requests | One refresh succeeded and one returned 401. One invitation redemption succeeded and one returned 410. Logout invalidated existing access |
+| Temporary Chrome walkthrough at 390×844 and 1366×850 | Two separate owners, registration, duplicate handling, login, automatic refresh after clearing the access cookie, invitation links, teacher joining two centers, switching, logout and anonymous redirect passed. The copy button used a test clipboard. No horizontal overflow on the checked screens |
+| `node acceptance/check-health.mjs` and `--unavailable` on the separate 3100/4100 instance | Direct API and proxy both passed 200 and 503 respectively. Original app remains on 3000/4000 |
+| Database cleanup check | Zero test schemas left over. Development has one applied migration and no fixture accounts or centers |
+
+**Next** · CF-05 is pending. No known Run 2 failures. The walkthrough used local HTTP. Production HTTPS, deployment, student linking and the later automated end-to-end suite were outside this run.
 
 ## Decisions to preserve
 

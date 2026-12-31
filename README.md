@@ -1,8 +1,8 @@
 # CoachingFlow AI · Start here
 
-**Run 1 is complete.** Open [System status](http://127.0.0.1:3000) with the
-development servers running. Next.js calls Express, which runs a real PostgreSQL
-query. See [Application setup](#application-setup) to start the app.
+**Run 2 is complete.** [Register an owner](http://127.0.0.1:3000/register),
+[sign in](http://127.0.0.1:3000/login) or [check PostgreSQL](http://127.0.0.1:3000).
+See [Application setup](#application-setup) and [Try two centers](#try-two-centers).
 
 ## Your first chat
 
@@ -27,7 +27,7 @@ query. See [Application setup](#application-setup) to start the app.
 
 ## Application setup
 
-### Run 1 workspace
+### Local workspace
 
 Use Node.js 22.13+ and npm. Run commands in the folder containing this README.
 The root lockfile covers both workspaces. The development servers bind to loopback.
@@ -37,8 +37,10 @@ The root lockfile covers both workspaces. The development servers bind to loopba
    `coachingflow_dev` and `coachingflow_test`. Use `cp -n server/.env.example server/.env`
    and edit the ignored file with the corresponding connection strings.
    `DATABASE_URL` is for development. Reserve `TEST_DATABASE_URL` for the separate
-   test database. No schema or migration is needed for the health check.
-3. Run `npm run dev`. Open [System status](http://127.0.0.1:3000) and select
+   test database. The integration suite expects a loopback URL with database name
+   `coachingflow_test` and a role that can create schemas in that database.
+3. Run `npm run db:migrate` against the development database before using accounts.
+   Run `npm run dev`. Open [System status](http://127.0.0.1:3000) and select
    **Retry** to run a fresh query. The last check time uses Asia/Dhaka.
 4. From a second terminal in the project root, run `node acceptance/check-health.mjs`.
    Expect two passes for HTTP 200 and `{"database":"connected"}`.
@@ -65,12 +67,74 @@ when updating the workspace. The pre-existing service on port 5432 runs separate
 | `npm run typecheck` | Generate Next.js types and check strict TypeScript |
 | `npm test` | Run fast, service-independent tests |
 | `npm run build` | Build the Next.js app and compile the Express server |
-| `npm run check` | Run lint, type checks, tests and both builds in order |
+| `npm run check` | Run lint, type checks, fast tests and both builds in order |
+| `npm run db:migrate` | Apply pending SQL files to the database selected by `DATABASE_URL` |
+| `npm run test:db` | Run Express integration tests against isolated schemas in `coachingflow_test` |
 
 Keep connection strings in `server/.env` only. See `server/.env.example` for the
 variable names. The client needs no secrets. To change the local ports, set
 `API_PORT` in `server/.env`, set the matching `API_ORIGIN` in `client/.env.local`
-(see `client/.env.example`) and run e.g. `PORT=3100 npm run dev`.
+(see `client/.env.example`). For `PORT=3100 npm run dev`, set `WEB_ORIGIN=http://127.0.0.1:3100` in `server/.env` too.
+
+### Try two centers
+
+1. Open [Register](http://127.0.0.1:3000/register). Create Padma Study Centre
+   using a fictional email and a unique password of at least 12 characters. Sign in.
+2. Use another browser profile to register Meghna Academy with a different email.
+   Each owner sees just their own team in [My centers](http://127.0.0.1:3000/workspace).
+3. In Padma, enter a teacher email, create an invite and copy the link. Open it
+   in a third, separate browser profile on this Mac. Use the invited email to join.
+   Return to Padma and select **Refresh**. The teacher appears only at Padma.
+4. Invite the same teacher from Meghna. Join using the existing teacher password.
+   The teacher can now switch centers. Signing out ends the session.
+
+Links expire after 48 hours. Copy them privately while visible. They are local
+links and no email is sent. The invitation secret is carried in a URL fragment
+and submitted to Express in the request body. Keep it out of logs and Git.
+
+### API and session settings
+
+The default web origin is `http://127.0.0.1:3000`. Use this exact origin for
+the local walkthrough. Writes require a matching `Origin` and the custom
+`X-CoachingFlow: 1` header. The same-origin browser client sets these automatically.
+
+| Route under `/api/v1` | Purpose |
+| --- | --- |
+| `POST /auth/register` | Create an owner, center and membership together |
+| `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Start, rotate or end a session |
+| `GET /auth/me`, `POST /auth/select-center` | Read current memberships and select an active one |
+| `GET /centers/:centerId/members` | List members of the active center as its owner |
+| `POST /centers/:centerId/invitations` | Create a teacher invite as that center's owner |
+| `POST /auth/accept-invitation` | Redeem an invitation and start a session |
+
+The API issues a 10-minute access JWT and a rotating refresh credential with a
+seven-day session limit. Both cookies are HTTP-only. Local development generates
+a signing key at startup when `JWT_SECRET` is absent. After an API restart the
+client can refresh using its existing session. Production settings require
+an HTTPS `WEB_ORIGIN` and a random server-only `JWT_SECRET` of at least 32 characters.
+The API enables Secure cookies in production. Only local environments have been tested.
+
+### How the PostgreSQL queries work
+
+- [Owner registration](server/src/modules/auth/register.ts) uses `ON CONFLICT (email) DO NOTHING RETURNING id`.
+  The unique constraint arbitrates concurrent inserts. An empty result means
+  another account already owns that email, so Express returns 409. All three
+  inserts share one checked-out connection between `BEGIN` and `COMMIT`.
+  A failed write triggers `ROLLBACK` before releasing the connection.
+- [The schema](server/migrations/001_accounts.sql) uses `PRIMARY KEY (center_id, user_id)`.
+  One person can join two centers with different roles, once per center.
+  A composite foreign key ensures a session points to a real membership pair.
+  Express also checks revocation because a revoked row can still exist.
+- [Access checks](server/src/modules/auth/session.service.ts) join the signed
+  session identity to the live membership. `FOR SHARE` holds those rows stable
+  during a protected transaction. An owner request must match the active center
+  before the server queries the team. Changing the URL alone grants no access.
+- [Invitation acceptance](server/src/modules/auth/invitation.service.ts) uses
+  `UPDATE … WHERE accepted_at IS NULL AND expires_at > now() RETURNING …`.
+  PostgreSQL checks the condition again after a concurrent update finishes.
+  Only the first successful request receives the center and role. If creating
+  the membership fails, rollback also restores the unused invitation. Refresh
+  rotation works similarly by replacing the old token hash in one update.
 
 ### Health checks
 
