@@ -5,3 +5,12 @@ body {
   color: #122f2b;
   font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
 }
+
+.diagram {
+  background-color: #eff9f4;
+  background-image:
+    linear-gradient(90deg, #eff9f4, transparent 35% 65%, #eff9f4),
+    radial-gradient(#bddbd0 0.9px, transparent 1px);
+  background-size: auto, 18px 18px;
+  background-position: center;
+}
