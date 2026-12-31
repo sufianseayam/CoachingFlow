@@ -1,0 +1,150 @@
+{
+  "description": "Fictional inputs and expected results. Use the named cases in application tests. Keep the finance scenarios isolated.",
+  "timezone": "Asia/Dhaka",
+  "currency": "BDT",
+  "moneyUnit": "poisha",
+  "poishaPerTaka": 100,
+  "scope": {
+    "centerA": "Padma Study Centre",
+    "centerB": "Meghna Academy",
+    "localStudentCodeInBothCenters": "ST-001",
+    "nameInA": "Rafi",
+    "nameInB": "Mira",
+    "teacherAssignedTo": "SSC Mathematics A",
+    "teacherDeniedBatch": "SSC Physics B",
+    "forbiddenActions": [
+      "read another center's student",
+      "teacher reads owner billing",
+      "student reads another student's result",
+      "student reads a draft"
+    ]
+  },
+  "lastSeat": {
+    "capacity": 30,
+    "activeBefore": 29,
+    "concurrentNewStudents": 2,
+    "expectedSuccessfulEnrollments": 1,
+    "expectedActiveAfter": 30
+  },
+  "attendance": {
+    "finalizedStatuses": [
+      "present",
+      "present",
+      "late",
+      "absent",
+      "present"
+    ],
+    "excludedDraft": [
+      "absent"
+    ],
+    "expectedPercent": 80,
+    "expectedRowsAfterResavingFinalizedInput": 5,
+    "expectedEmptyPercent": null
+  },
+  "scores": {
+    "published": [
+      {
+        "earned": 15,
+        "max": 20
+      },
+      {
+        "earned": 13,
+        "max": 20
+      },
+      {
+        "earned": 12,
+        "max": 25,
+        "topics": [
+          {
+            "name": "Algebra",
+            "earned": 4,
+            "max": 15
+          },
+          {
+            "name": "Geometry",
+            "earned": 8,
+            "max": 10
+          }
+        ]
+      }
+    ],
+    "excludedDraft": {
+      "earned": 18,
+      "max": 20
+    },
+    "expectedPercents": [
+      75,
+      65,
+      48
+    ],
+    "expectedDeltaPercentagePoints": -27,
+    "expectedPracticeFocus": "Algebra",
+    "noTopicEvidence": "general revision only"
+  },
+  "demoInvoice": {
+    "billingMonth": "2027-01-01",
+    "fee": 150000,
+    "payment": {
+      "amount": 100000,
+      "key": "demo-first-1000"
+    },
+    "retrySameKey": true,
+    "expectedConfirmedRows": 1,
+    "expectedDue": 50000,
+    "questions": [
+      "January 2027 e koto taka due?",
+      "২০২৭ সালের জানুয়ারিতে মোট কত টাকা বকেয়া আছে?",
+      "How much is still due on January 2027 invoices?"
+    ]
+  },
+  "finalPaymentRace": {
+    "initialDue": 50000,
+    "attempts": [
+      {
+        "amount": 50000,
+        "key": "finish-a"
+      },
+      {
+        "amount": 50000,
+        "key": "finish-b"
+      }
+    ],
+    "expectedSuccessfulPayments": 1,
+    "expectedDue": 0
+  },
+  "reconciliation": {
+    "invoices": [
+      {
+        "fee": 150000,
+        "confirmedPayments": []
+      },
+      {
+        "fee": 150000,
+        "confirmedPayments": [
+          60000,
+          40000
+        ]
+      },
+      {
+        "fee": 150000,
+        "confirmedPayments": [
+          150000
+        ]
+      }
+    ],
+    "expectedBilled": 450000,
+    "expectedConfirmed": 250000,
+    "expectedDue": 200000,
+    "expectedOpenInvoices": 2
+  },
+  "monthBoundary": {
+    "billingMonth": "2027-01-01",
+    "invoiceAmount": 150000,
+    "paymentAmount": 100000,
+    "receivedAt": "2027-01-31T18:15:00Z",
+    "expectedDhakaCashMonth": "2027-02",
+    "expectedJanuaryInvoiceBalanceAfterPayment": 50000,
+    "expectedJanuaryCash": 0,
+    "expectedFebruaryCash": 100000
+  }
+}
