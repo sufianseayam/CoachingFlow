@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import type { TestContext } from "node:test";
 import { Pool } from "pg";
+import { authConfig } from "../../src/modules/auth/tokens.js";
 import { createApp } from "../../src/app.js";
 import { migrate } from "../../src/db/migrate.js";
 
@@ -33,7 +34,7 @@ export async function fixture(t: TestContext) {
     }
   });
   const applied = await migrate(pool);
-  const server = createApp(pool).listen(0, "127.0.0.1");
+  const server = createApp(pool, authConfig({})).listen(0, "127.0.0.1");
   t.after(() => { server.close(); });
   await once(server, "listening");
   const addr = server.address();
@@ -50,5 +51,5 @@ export async function fixture(t: TestContext) {
   const owner = (email: string, centerName: string) => ({email, name: "Test owner", centerName, password});
   const a = owner("a@example.test", scope.centerA);
   const b = owner("b@example.test", scope.centerB);
-  return { pool, api, applied, a, b, password };
+  return { pool, api, base, applied, a, b, password };
 }
