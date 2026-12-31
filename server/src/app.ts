@@ -4,6 +4,7 @@ import { healthRoutes } from "./modules/health/health.routes.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { centerRoutes } from "./modules/auth/center.routes.js";
 import { authConfig, forbidden } from "./modules/auth/tokens.js";
+import { studentRoutes } from "./modules/students/routes.js";
 import { handleError } from "./http.js";
 
 export function createApp(pool: Pool | undefined, config = authConfig(process.env)) {
@@ -22,6 +23,7 @@ export function createApp(pool: Pool | undefined, config = authConfig(process.en
   }, express.json({ limit: "12kb" }));
   if (pool) {
     app.use("/api/v1/auth", authRoutes(pool, config));
+    app.use("/api/v1/students", studentRoutes(pool, config));
     app.use("/api/v1/centers", centerRoutes(pool, config));
   }
   app.use(handleError);

@@ -1,35 +1,7 @@
 import assert from "node:assert/strict";
-import test, { type TestContext } from "node:test";
+import test from "node:test";
 import { randomUUID } from "node:crypto";
-import { fixture } from "./support.js";
-
-function cookies(response: Response) {
-  const values = response.headers.getSetCookie();
-  assert.equal(values.length, 2);
-  assert.ok(values.every(value => value.includes("HttpOnly") && value.includes("SameSite=Lax")));
-  return values.map(value => value.split(";")[0]).join("; ");
-}
-
-async function setup(t: TestContext) {
-  const ctx = await fixture(t);
-  const { api, a, b, password } = ctx;
-  async function owner(data: typeof a) {
-    const registration = await api("/auth/register",data);
-    assert.equal(registration.status,201);
-    const { centerId, userId } = await registration.json();
-    const signed = await api("/auth/login",{ email:data.email,password });
-    assert.equal(signed.status,200);
-    assert.deepEqual(await signed.json(),{ ok:true });
-    return { centerId: centerId as string, userId: userId as string, cookie:cookies(signed) };
-  }
-  const first = await owner(a);
-  const second = await owner(b);
-  const invite = (email: string, by = first) =>
-    api("/centers/"+by.centerId+"/invitations", {email,role:"teacher"}, by.cookie);
-  const team = (id: string, cookie: string) => api("/centers/"+id+"/members", undefined, cookie);
-  const me = (cookie: string) => api("/auth/me", undefined, cookie);
-  return { ...ctx, first, second, invite, team, me };
-}
+import { setup, cookies } from "./support.js";
 
 test("anonymous, cross-center, unknown ID and CSRF requests cannot read or write another team", async t => {
   const {first,second,team,me,api,base,a,b,password} = await setup(t);
