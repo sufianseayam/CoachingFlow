@@ -90,6 +90,7 @@ export function Workspace() {
           </section>
           <nav className="mt-5 flex flex-wrap gap-3">
             {data.center.role === "owner" && <Link className="primary" href="/dashboard/students">Students</Link>}
+            {data.center.role !== "student" && <Link className="primary" href="/dashboard/batches">Batches</Link>}
             {data.center.role === "student" && <Link className="primary" href="/dashboard/students/me">My student record</Link>}
           </nav>
           {data.center.role === "owner" ?

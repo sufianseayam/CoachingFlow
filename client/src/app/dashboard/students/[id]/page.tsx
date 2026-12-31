@@ -26,7 +26,7 @@ export default function StudentPage() {
               {!student.linked && <Invite centerId={center.id} studentId={student.id}/>}
               <section className="panel">
                 {confirm ? <>
-                  <p>Archive this student? Their history will be kept.</p>
+                  <p>Archive this student and withdraw them from active batches? Their history will be kept.</p>
                   <div className="mt-3 flex flex-wrap gap-3">
                     <button className="secondary text-red-800" disabled={action.busy} onClick={()=>action.run(async()=>{
                       await authorized("/students/"+student.id+"/archive",studentSchema,{},{centerId:center.id});

@@ -50,6 +50,7 @@ export function Dashboard({ children }: {children:(center:Center)=>ReactNode}) {
           <nav className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-[#0b6156]">
             <Link href="/workspace" className="mr-auto [overflow-wrap:anywhere]">{center.name}</Link>
             {center.role === "owner" && <Link href="/dashboard/students">Students</Link>}
+            {center.role !== "student" && <Link href="/dashboard/batches">Batches</Link>}
           </nav>
           {children(center)}
         </>;
