@@ -1,14 +1,15 @@
 # CoachingFlow AI · Implementation log
 
-**Current state** · CF-01 verified. The npm workspace builds and both apps start locally.
-**Next action** · CF-02. Connect the health endpoint and verify recovery through the browser.
+**Current state** · Run 1 verified. Next.js, Express and PostgreSQL work together locally. No authentication or application schema has been implemented.
+
+**Next action** · Review Run 1. CF-03 starts Run 2 with migrations and atomic owner registration.
 
 Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above after a work session. Record the actual checks under the table. These identifiers match `CoachingFlow-Codex-Plan.md`.
 
 | Run | ID | Deliverable | State | Evidence or obstacle |
 | --- | --- | --- | --- | --- |
 | 1 | CF-01 | Workspace and root commands | verified | Clean npm ci, root dev and check passed |
-| 1 | CF-02 | Next.js to Express to PostgreSQL | pending | — |
+| 1 | CF-02 | Next.js to Express to PostgreSQL | verified | Direct and proxied 200 and 503 passed. Browser Retry recovered on phone and desktop |
 | 2 | CF-03 | Migrations and atomic owner signup | pending | — |
 | 2 | CF-04 | Sessions, invitations and access | pending | — |
 | 3 | CF-05 | Student directory and linked accounts | pending | — |
@@ -26,12 +27,30 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 
 ### 2026-12-31 · CF-01
 
-- The folder contained the planning kit only. Initialized one Git root on `main` with no commits. Node 24.15.0, npm 11.12.1, Git 2.50.1 and PostgreSQL 17.12 tools are installed on Apple Silicon. The existing service on 5432 requires credentials.
+- The folder contained the planning kit only. Initialized one Git root on `main`. Node 24.15.0, npm 11.12.1, Git 2.50.1 and PostgreSQL 17.12 tools are installed on Apple Silicon. The existing service on 5432 requires credentials.
 - Added npm workspaces, strict TypeScript, Next.js App Router and Tailwind in `client/`, Express in `server/`, environment examples and root commands. A single lockfile pins the dependencies for both apps. Zod rejects invalid API settings without printing values.
 - `npm run dev` started the web app on 3000 (HTTP 200) and Express on 4000 (HTTP 404 at the unmapped root). `git check-ignore` confirmed local settings and database files are excluded.
 - Resolved an npm conflict with deprecated ESLint 9 by generating a fresh lockfile using ESLint 10 and the Next.js and React Hooks plugins. `npm ci` succeeded with zero reported vulnerabilities. `npm run check` passed lint, strict type checks, two configuration tests and both builds without database settings.
 - Next up was CF-02, using a separate local PostgreSQL cluster to avoid changing the password-protected service.
 
+### 2026-12-31 · CF-02
+
+- Added the shared pool in `server/src/db` and separated the health route from its SQL service in `server/src/modules/health`. Next.js rewrites `/api/v1/*` to Express. The status page validates the response with Zod, distinguishes an unavailable database from an unreachable API, and offers keyboard-accessible Retry.
+- Each request runs `SELECT 1`. It asks PostgreSQL to return a constant, proving the server can execute a query without needing tables or reading student records. The pool reuses connections. Connection and query timeouts are each 1.5 seconds. A stalled socket returned unavailable in 1,502 ms. The response and browser request both disable caching.
+- Started a loopback-only PostgreSQL 17 cluster on port 5433 in ignored `.local/`. Verified distinct `coachingflow_dev` and `coachingflow_test` databases using separate non-superuser roles. Credentials stay in ignored `server/.env`. The original PostgreSQL service on 5432 remained online.
+
+| Verification | Observed result |
+| --- | --- |
+| Fresh `npm ci` and `npm run check` in a copy without database settings | Install succeeded. Lint, type checks, 3 client and 4 server tests and both production builds passed |
+| `npm run check` in the project | All checks passed, 7 tests passed, none skipped |
+| `npm run dev` and `node acceptance/check-health.mjs` | Express on 4000 and the Next.js proxy on 3000 both returned HTTP 200 with only `{"database":"connected"}` |
+| `CF_API_ORIGIN=http://127.0.0.1:4100 CF_WEB_ORIGIN=http://127.0.0.1:3100 node acceptance/check-health.mjs --unavailable` | With a closed database port, both temporary endpoints returned HTTP 503 with only `{"database":"unavailable"}`. Both passed the 200 check after reconnecting to the test database |
+| Chrome on the temporary app | At 390 and 1366 px, Retry changed “Database unavailable” to “Database connected” without reloading or restarting either app. Loading, API failure and empty response checks passed |
+| Chrome on the development app | At 320, 390, 640 and 1366 px, no horizontal overflow. Tab then Enter triggered a fresh successful check |
+
+**Resolved during verification** · Fixed a strict TypeScript warning in a client test. The first post-recovery command blocked the temporary database relay during a synchronous subprocess call. Running the check asynchronously kept the relay responsive. The complete outage and recovery sequence then passed.
+
+**Try it** · Open [System status](http://127.0.0.1:3000) and select **Retry**. See [local setup](README.md#application-setup) for restart instructions. No Run 1 checks remain blocked. CF-03 and all authentication work remain pending.
 
 ## Decisions to preserve
 
