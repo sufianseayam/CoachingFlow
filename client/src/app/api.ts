@@ -25,3 +25,19 @@ export async function request<T>(path: string, schema: z.ZodType<T>, data?: unkn
 export function message(error: unknown) {
   return error instanceof RequestError ? error.message : "Could not reach CoachingFlow. Please retry.";
 }
+
+export const ok = z.object({ ok: z.literal(true) });
+let refreshing: Promise<unknown> | undefined;
+
+// Multiple components can discover an expired access cookie at the same time.
+// Share one refresh so they do not race to rotate the same credential.
+export async function authorized<T>(path: string, schema: z.ZodType<T>, data?: unknown) {
+  try {
+    return await request(path, schema, data);
+  } catch (error) {
+    if (!(error instanceof RequestError) || error.status !== 401) throw error;
+    refreshing ??= request("/auth/refresh", ok, {}).finally(() => { refreshing = undefined; });
+    await refreshing;
+    return request(path, schema, data);
+  }
+}

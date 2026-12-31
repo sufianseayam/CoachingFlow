@@ -110,8 +110,10 @@ export default function Home() {
             </button>
           </div>
         </section>
-        <nav className="mt-6 flex justify-center gap-6 text-sm font-semibold text-[#0b6156]">
+        <nav className="mt-6 flex flex-wrap justify-center gap-4 text-sm font-semibold text-[#0b6156]">
+          <Link href="/login">Sign in</Link>
           <Link href="/register">Create a center</Link>
+          <Link href="/workspace">My centers</Link>
         </nav>
       </main>
     </>

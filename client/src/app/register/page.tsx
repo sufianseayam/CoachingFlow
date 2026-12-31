@@ -26,7 +26,7 @@ export default function Register() {
     }
   }
   if (done) return <AccountCard title="Center created" intro="Your owner account is ready.">
-    <Link className="primary" href="/">View system status</Link>
+    <Link className="primary" href="/login">Sign in</Link>
   </AccountCard>;
 
   return <AccountCard title="Create your center" intro="Register as the owner of your coaching center.">
@@ -35,5 +35,6 @@ export default function Register() {
       {error && <p className="notice" role="alert">{error}</p>}
       <button disabled={busy} className="primary">{busy ? "Creating…" : "Create center"}</button>
     </form>
+    <Link className="account-link" href="/login">Already registered? Sign in</Link>
   </AccountCard>;
 }
