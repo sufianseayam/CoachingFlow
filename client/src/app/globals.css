@@ -14,3 +14,36 @@ body {
   background-size: auto, 18px 18px;
   background-position: center;
 }
+
+.account-form { display: grid; gap: 1rem; }
+.account-form label, .field { display: block; font-size: .9rem; font-weight: 600; }
+.account-form input, .field select, .field input {
+  display: block;
+  margin-top: .3rem;
+  width: 100%;
+  min-width: 0;
+  border-radius: .7rem;
+  border: 1px solid #9ab6ab;
+  min-height: 46px;
+  background: white;
+  font-size: 1rem;
+  font-weight: 400;
+  padding: .55rem .75rem;
+}
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  background: #0b6156;
+  border-radius: .75rem;
+  color: white;
+  font-weight: 600;
+  padding: .6rem 1rem;
+}
+button { cursor: pointer; }
+button:disabled { opacity: .7; cursor: wait; }
+.primary:hover { background: #084b42; }
+a:not(.primary):hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid #16786b; outline-offset: 3px; }
+.notice { color: #92360f; font-size: .9rem; overflow-wrap: anywhere; }

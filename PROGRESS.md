@@ -1,8 +1,8 @@
 # CoachingFlow AI · Implementation log
 
-**Current state** · Run 1 verified. Next.js, Express and PostgreSQL work together locally. No authentication or application schema has been implemented.
+**Current state** · CF-03 verified. Owners can register a center.
 
-**Next action** · Review Run 1. CF-03 starts Run 2 with migrations and atomic owner registration.
+**Next action** · CF-04 sessions, center access and invitations.
 
 Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above after a work session. Record the actual checks under the table. These identifiers match `CoachingFlow-Codex-Plan.md`.
 
@@ -10,7 +10,7 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 | --- | --- | --- | --- | --- |
 | 1 | CF-01 | Workspace and root commands | verified | Clean npm ci, root dev and check passed |
 | 1 | CF-02 | Next.js to Express to PostgreSQL | verified | Direct and proxied 200 and 503 passed. Browser Retry recovered on phone and desktop |
-| 2 | CF-03 | Migrations and atomic owner signup | pending | — |
+| 2 | CF-03 | Migrations and atomic owner signup | verified | Migration replay, duplicate and rollback tests passed |
 | 2 | CF-04 | Sessions, invitations and access | pending | — |
 | 3 | CF-05 | Student directory and linked accounts | pending | — |
 | 3 | CF-06 | Teacher assignment and enrollment | pending | — |
@@ -51,6 +51,13 @@ Use `pending`, `active`, `blocked` or `verified`. Replace the two lines above af
 **Resolved during verification** · Fixed a strict TypeScript warning in a client test. The first post-recovery command blocked the temporary database relay during a synchronous subprocess call. Running the check asynchronously kept the relay responsive. The complete outage and recovery sequence then passed.
 
 **Try it** · Open [System status](http://127.0.0.1:3000) and select **Retry**. See [local setup](README.md#application-setup) for restart instructions. No Run 1 checks remain blocked. CF-03 and all authentication work remain pending.
+
+### 2026-12-31 · CF-03
+
+- Added ordered SQL migrations, a checksummed migration log, the five account tables and `POST /api/v1/auth/register`. Open [Create your center](http://127.0.0.1:3000/register). Express normalizes the email and hashes the password using Argon2id before checking out a client.
+- `npm run db:migrate` applied 001 to development. A second run found no work. An advisory lock serializes migration runners. Each registration runs on one connection because PostgreSQL keeps transaction state per connection. If inserting the membership fails, rollback also removes the center and user.
+- `npm run test:db` passed the database test in an isolated schema in `coachingflow_test`. Padma and Meghna had distinct owners. A normalized duplicate returned 409. A forced final-insert failure left exactly two users, two centers and two memberships.
+- `npm run check` passed lint, strict type checks, all seven fast tests and both builds. Chrome verified successful keyboard registration and duplicate feedback through the proxy at 390 and 1366 px. The original health checks still passed. CF-04 was next.
 
 ## Decisions to preserve
 

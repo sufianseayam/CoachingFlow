@@ -1,0 +1,27 @@
+import { z } from "zod";
+
+export class RequestError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export async function request<T>(path: string, schema: z.ZodType<T>, data?: unknown): Promise<T> {
+  const response = await fetch("/api/v1" + path, {
+    method: data === undefined ? "GET" : "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", "X-CoachingFlow": "1" },
+    body: JSON.stringify(data),
+    signal: AbortSignal.timeout(10_000),
+  });
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const failure = z.object({ error: z.string() }).safeParse(body);
+    throw new RequestError(response.status, failure.success ? failure.data.error : "Please try again.");
+  }
+  return schema.parse(body);
+}
+
+export function message(error: unknown) {
+  return error instanceof RequestError ? error.message : "Could not reach CoachingFlow. Please retry.";
+}

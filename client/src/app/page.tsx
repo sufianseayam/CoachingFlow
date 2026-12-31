@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ConnectionPath } from "./connection-path";
@@ -109,6 +110,9 @@ export default function Home() {
             </button>
           </div>
         </section>
+        <nav className="mt-6 flex justify-center gap-6 text-sm font-semibold text-[#0b6156]">
+          <Link href="/register">Create a center</Link>
+        </nav>
       </main>
     </>
   );
