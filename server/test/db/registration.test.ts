@@ -5,7 +5,7 @@ import { fixture } from "./support.js";
 
 test("ordered migrations, independent owners, duplicate protection and full rollback", async t => {
   const { pool, api, applied, a, b } = await fixture(t);
-  assert.deepEqual(applied, ["001_accounts.sql", "002_students.sql"]);
+  assert.deepEqual(applied, ["001_accounts.sql", "002_students.sql", "003_batches.sql"]);
   assert.deepEqual(await migrate(pool), []);
   const register = (data: unknown) => api("/auth/register", data);
   assert.equal((await register({ ...a, role: "teacher" })).status, 400);

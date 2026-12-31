@@ -54,5 +54,8 @@ export async function archive(db: PoolClient, member: Access, id: string) {
     `UPDATE students SET archived_at=now() WHERE center_id=$1 AND id=$2 AND archived_at IS NULL
      RETURNING ${fields}`, [member.centerId, id]);
   if (!rows.length) throw missing();
+  await db.query(
+    `UPDATE enrollments SET withdrawn_at=clock_timestamp()
+     WHERE center_id=$1 AND student_id=$2 AND withdrawn_at IS NULL`, [member.centerId,id]);
   return rows[0];
 }
